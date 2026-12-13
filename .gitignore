@@ -1,0 +1,16 @@
+# Python virtual environments & caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Runtime logs, PIDs, and local database
+Linux Hotspot Gateway & AAA Code/hotspot_project/logs/
+Linux Hotspot Gateway & AAA Code/hotspot_project/run/
+Linux Hotspot Gateway & AAA Code/hotspot_project/data/hotspot.db
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+desktop.ini

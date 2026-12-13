@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}จัดการบัญชี - CY Wi-Fi Admin{% endblock %}
+
+{% block sidebar %}
+<button class="sidebar-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<aside class="admin-sidebar" id="adminSidebar">
+    <div class="brand"><i class="bi bi-router-fill"></i> CY Wi-Fi Admin</div>
+    <nav class="nav-list">
+        <div class="nav-item"><a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.generate') }}"><i class="bi bi-plus-circle"></i> สร้างบัญชี</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.accounts') }}" class="active"><i class="bi bi-people"></i> จัดการบัญชี</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.logs') }}"><i class="bi bi-journal-text"></i> DNS Logs</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.traffic') }}"><i class="bi bi-diagram-3"></i> Traffic Flow</a></div>
+    </nav>
+</aside>
+{% endblock %}
+
+{% block content %}
+<div class="admin-main">
+    <h1 class="admin-page-title">จัดการบัญชี</h1>
+
+    <div class="card-clean" style="overflow:hidden;">
+        <div style="overflow-x:auto;">
+            <table class="table-clean">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Username</th>
+                        <th>Password</th>
+                        <th>MAC Address</th>
+                        <th>โควต้า</th>
+                        <th>ใช้ไป</th>
+                        <th>คงเหลือ</th>
+                        <th style="min-width:110px;">การใช้งาน</th>
+                        <th>สถานะ</th>
+                        <th>สร้างเมื่อ</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc in accounts %}
+                    <tr style="{{ 'opacity:0.5;' if not acc.is_active else '' }}">
+                        <td style="color:var(--text-muted);">{{ acc.id }}</td>
+                        <td><code>{{ acc.username }}</code></td>
+                        <td><code>{{ acc.password }}</code></td>
+                        <td>
+                            {% if acc.mac_address %}
+                            <code style="font-size:0.75rem;">{{ acc.mac_address }}</code>
+                            {% else %}
+                            <span style="color:var(--text-muted);">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ acc.quota_gb }} GB</td>
+                        <td>{{ acc.used_gb }} GB</td>
+                        <td>{{ acc.remaining_gb }} GB</td>
+                        <td>
+                            <div class="progress mb-1">
+                                <div class="progress-bar {% if acc.usage_percent >= 90 %}bg-danger{% elif acc.usage_percent >= 70 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ acc.usage_percent }}%"></div>
+                            </div>
+                            <span style="font-size:0.75rem;color:var(--text-muted);">{{ acc.usage_percent }}%</span>
+                        </td>
+                        <td>
+                            {% if acc.is_active %}
+                            <span class="badge-active">Active</span>
+                            {% else %}
+                            <span class="badge-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td style="white-space:nowrap;font-size:0.8rem;color:var(--text-muted);">{{ acc.created_at }}</td>
+                        <td>
+                            <div class="d-flex gap-2 align-items-center">
+                                {% if acc.is_active %}
+                                <form method="POST" action="{{ url_for('admin.revoke', account_id=acc.id) }}"
+                                      onsubmit="return confirm('ต้องการระงับบัญชี {{ acc.username }} และตัดอินเทอร์เน็ตใช่หรือไม่?')">
+                                    <button type="submit" class="btn-danger-subtle">
+                                        <i class="bi bi-x-circle me-1"></i>Revoke
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span style="font-size:0.8rem;color:var(--text-muted);">ถูกระงับ</span>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('admin.reset_usage', account_id=acc.id) }}"
+                                      onsubmit="return confirm('รีเซ็ตการใช้งาน {{ acc.username }} เป็น 0 ใช่หรือไม่?')">
+                                    <button type="submit" style="background:none;border:none;padding:4px 6px;color:var(--text-muted);cursor:pointer;border-radius:6px;transition:color 0.15s;" title="รีเซ็ตการใช้งาน"
+                                            onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin.delete_account_route', account_id=acc.id) }}"
+                                      onsubmit="return confirm('ต้องการลบบัญชี {{ acc.username }} ออกจากระบบถาวรใช่หรือไม่?')">
+                                    <button type="submit" style="background:none;border:none;padding:4px 6px;color:var(--text-muted);cursor:pointer;border-radius:6px;transition:color 0.15s;" title="ลบถาวร"
+                                            onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--text-muted)'">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if not accounts %}
+                    <tr>
+                        <td colspan="11" style="text-align:center;padding:48px 16px;">
+                            <i class="bi bi-people" style="font-size:2.5rem;color:var(--border);display:block;margin-bottom:8px;"></i>
+                            <span style="color:var(--text-muted);font-size:0.9rem;">ยังไม่มีบัญชี</span>
+                            <a href="{{ url_for('admin.generate') }}" style="color:var(--accent);font-size:0.9rem;margin-left:4px;">สร้างบัญชีใหม่</a>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSidebar() {
+    document.getElementById('adminSidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+</script>
+{% endblock %}

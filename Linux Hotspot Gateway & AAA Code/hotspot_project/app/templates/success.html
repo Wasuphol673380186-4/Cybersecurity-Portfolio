@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}เชื่อมต่อสำเร็จ - CY Wi-Fi{% endblock %}
+
+{% block content %}
+<div class="portal-bg">
+    <div class="portal-card text-center">
+        <!-- Success Icon -->
+        <div style="width:64px;height:64px;border-radius:50%;background:rgba(16,185,129,0.1);display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">
+            <i class="bi bi-check-lg" style="font-size:1.8rem;color:var(--success);"></i>
+        </div>
+
+        <h4 class="fw-bold mb-1">เชื่อมต่อสำเร็จ!</h4>
+        <p style="color:var(--text-muted);font-size:0.9rem;">คุณสามารถใช้งานอินเทอร์เน็ตได้แล้ว</p>
+
+        <!-- User Info -->
+        <div style="background:var(--bg-primary);border-radius:var(--radius);padding:16px;margin:20px 0;text-align:left;">
+            <div class="d-flex justify-content-between align-items-center py-1">
+                <span style="color:var(--text-muted);font-size:0.85rem;">ชื่อผู้ใช้</span>
+                <span class="fw-600" style="font-weight:600;">{{ username }}</span>
+            </div>
+            <hr style="border-color:var(--border);margin:8px 0;">
+            <div class="d-flex justify-content-between align-items-center py-1">
+                <span style="color:var(--text-muted);font-size:0.85rem;">MAC Address</span>
+                <code style="font-size:0.78rem;">{{ mac_address }}</code>
+            </div>
+            <hr style="border-color:var(--border);margin:8px 0;">
+            <div class="d-flex justify-content-between align-items-center py-1">
+                <span style="color:var(--text-muted);font-size:0.85rem;">โควต้าคงเหลือ</span>
+                <span style="font-weight:700;color:var(--success);">{{ remaining_gb }} GB</span>
+            </div>
+        </div>
+
+        <!-- Notice -->
+        <p style="color:var(--text-muted);font-size:0.8rem;margin:0;background:var(--bg-primary);border-radius:8px;padding:10px 14px;">
+            <i class="bi bi-link-45deg me-1"></i>บัญชีนี้ผูกกับอุปกรณ์ของคุณแล้ว ไม่สามารถใช้บนอุปกรณ์อื่นได้
+        </p>
+    </div>
+</div>
+{% endblock %}

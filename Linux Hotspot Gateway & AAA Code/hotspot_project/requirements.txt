@@ -1,0 +1,5 @@
+# Hotspot Gateway Python Dependencies
+# Note: Traffic Flow Logging uses conntrack-tools (system package)
+
+Flask==3.1.0
+Werkzeug==3.1.3

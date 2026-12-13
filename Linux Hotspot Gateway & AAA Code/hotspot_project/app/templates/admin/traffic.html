@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Traffic Flow - CY Wi-Fi Admin{% endblock %}
+
+{% block sidebar %}
+<button class="sidebar-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<aside class="admin-sidebar" id="adminSidebar">
+    <div class="brand"><i class="bi bi-router-fill"></i> CY Wi-Fi Admin</div>
+    <nav class="nav-list">
+        <div class="nav-item"><a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.generate') }}"><i class="bi bi-plus-circle"></i> สร้างบัญชี</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.accounts') }}"><i class="bi bi-people"></i> จัดการบัญชี</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.logs') }}"><i class="bi bi-journal-text"></i> DNS Logs</a></div>
+        <div class="nav-item"><a href="{{ url_for('admin.traffic') }}" class="active"><i class="bi bi-diagram-3"></i> Traffic Flow</a></div>
+    </nav>
+</aside>
+{% endblock %}
+
+{% block extra_css %}
+.service-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+.svc-https { background: rgba(16,185,129,0.1); color: var(--success); }
+.svc-http  { background: rgba(99,102,241,0.1); color: var(--accent); }
+.svc-dns   { background: rgba(245,158,11,0.1); color: var(--warning); }
+.svc-ssh   { background: rgba(239,68,68,0.1); color: var(--danger); }
+.svc-other { background: var(--accent-bg); color: var(--text-secondary); }
+.proto-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+.proto-tcp { background: rgba(99,102,241,0.1); color: var(--accent); }
+.proto-udp { background: rgba(245,158,11,0.1); color: var(--warning); }
+.proto-other { background: var(--accent-bg); color: var(--text-secondary); }
+.flow-arrow {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin: 0 2px;
+}
+{% endblock %}
+
+{% block content %}
+<div class="admin-main">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="admin-page-title mb-1">Traffic Flow Viewer</h1>
+            <p style="color:var(--text-muted);font-size:0.85rem;margin:0;">
+                <i class="bi bi-shield-lock me-1"></i>Network Flow Logging (conntrack) — เก็บข้อมูล 90 วัน
+            </p>
+        </div>
+        <form method="POST" action="{{ url_for('admin.clear_traffic_logs_route') }}"
+              onsubmit="return confirm('ต้องการลบ Traffic Log ทั้งหมดใช่หรือไม่?')">
+            <button type="submit" class="btn-danger-subtle">
+                <i class="bi bi-trash3 me-1"></i>ล้าง Logs ทั้งหมด
+            </button>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="card-clean p-3 mb-4">
+        <form method="GET" action="{{ url_for('admin.traffic') }}" class="d-flex gap-2 flex-wrap">
+            <div class="flex-grow-1">
+                <input type="text" class="form-control" name="search" value="{{ search }}"
+                       placeholder="ค้นหา IP ต้นทาง, IP ปลายทาง, Protocol หรือ Username...">
+            </div>
+            <button type="submit" class="btn-accent" style="white-space:nowrap;">
+                <i class="bi bi-search me-1"></i>ค้นหา
+            </button>
+            <a href="{{ url_for('admin.traffic') }}" class="btn-ghost" style="white-space:nowrap;">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>ล้าง
+            </a>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="card-clean" style="overflow:hidden;">
+        <div style="overflow-x:auto;">
+            <table class="table-clean">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Username</th>
+                        <th>Protocol</th>
+                        <th>Source</th>
+                        <th>NAT</th>
+                        <th>Destination</th>
+                        <th>Service</th>
+                        <th>เวลา</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td style="color:var(--text-muted);">{{ log.id }}</td>
+                        <td><code>{{ log.username or 'N/A' }}</code></td>
+                        <td>
+                            {% if log.protocol == 'TCP' %}
+                            <span class="proto-badge proto-tcp">TCP</span>
+                            {% elif log.protocol == 'UDP' %}
+                            <span class="proto-badge proto-udp">UDP</span>
+                            {% else %}
+                            <span class="proto-badge proto-other">{{ log.protocol or '?' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <code style="font-size:0.75rem;">{{ log.src_ip }}</code>
+                            {% if log.src_port %}<span style="color:var(--text-muted);font-size:0.72rem;">:{{ log.src_port }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if log.nat_ip %}
+                            <code style="font-size:0.75rem;">{{ log.nat_ip }}</code>
+                            {% if log.nat_port %}<span style="color:var(--text-muted);font-size:0.72rem;">:{{ log.nat_port }}</span>{% endif %}
+                            {% else %}
+                            <span style="color:var(--text-muted);font-size:0.75rem;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <code style="font-size:0.75rem;">{{ log.dst_ip }}</code>
+                            {% if log.dst_port %}<span style="color:var(--text-muted);font-size:0.72rem;">:{{ log.dst_port }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if log.service in ('HTTPS',) %}
+                            <span class="service-badge svc-https">{{ log.service }}</span>
+                            {% elif log.service in ('HTTP', 'HTTP-Alt') %}
+                            <span class="service-badge svc-http">{{ log.service }}</span>
+                            {% elif log.service == 'DNS' %}
+                            <span class="service-badge svc-dns">{{ log.service }}</span>
+                            {% elif log.service == 'SSH' %}
+                            <span class="service-badge svc-ssh">{{ log.service }}</span>
+                            {% else %}
+                            <span class="service-badge svc-other">{{ log.service }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="white-space:nowrap;font-size:0.8rem;color:var(--text-muted);">{{ log.timestamp }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.delete_traffic_log_route', log_id=log.id) }}"
+                                  onsubmit="return confirm('ลบ log นี้?')">
+                                <button type="submit" style="background:none;border:none;padding:4px 6px;color:var(--text-muted);cursor:pointer;border-radius:6px;transition:color 0.15s;" title="ลบ"
+                                        onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--text-muted)'">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if not logs %}
+                    <tr>
+                        <td colspan="9" style="text-align:center;padding:48px 16px;">
+                            <i class="bi bi-diagram-3" style="font-size:2.5rem;color:var(--border);display:block;margin-bottom:8px;"></i>
+                            <span style="color:var(--text-muted);font-size:0.9rem;">
+                                {% if search %}ไม่พบผลลัพธ์สำหรับ "{{ search }}"{% else %}ยังไม่มีข้อมูล Traffic Flow{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if logs %}
+        <div style="padding:12px 16px;border-top:1px solid var(--border);font-size:0.8rem;color:var(--text-muted);">
+            <i class="bi bi-info-circle me-1"></i>แสดง {{ logs|length }} รายการล่าสุด (สูงสุด 500) · ข้อมูลเก่าเกิน 90 วันจะถูกลบอัตโนมัติ
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSidebar() {
+    document.getElementById('adminSidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+</script>
+{% endblock %}
